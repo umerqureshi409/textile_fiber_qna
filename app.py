@@ -177,4 +177,57 @@ def render_structured_answer(entry: dict) -> None:
 def main() -> None:
     st.title("🧵 Textile Fiber Q&A Assistant")
     st.write(
-        "Ask questions or select preset
+        "Ask questions or select preset topics about **natural fibers**, **synthetic fibers**, "
+        "and **key fiber properties** to view structured answers."
+    )
+
+    # Sidebar filters and quick topic selector
+    with st.sidebar:
+        st.header("Filter & Quick Select")
+        categories = ["All", "Natural Fibers", "Synthetic Fibers", "Fiber Physics"]
+        selected_category = st.selectbox("Fiber / Topic Category", categories)
+
+        available_fibers = ["All"] + sorted({item["fiber"] for item in FIBER_KB})
+        selected_fiber = st.selectbox("Specific Fiber / Topic", available_fibers)
+
+        st.divider()
+        preset_questions = [item["question"] for item in FIBER_KB]
+        chosen_preset = st.selectbox("Preset Questions", ["— Choose a question —"] + preset_questions)
+
+    # Main input area
+    custom_query = st.text_input(
+        "Type your question or keyword",
+        placeholder="Example: Compare cotton and polyester moisture regain, or ask about wool crimp...",
+    )
+
+    # Determine active query
+    active_query = custom_query.strip()
+    if not active_query and chosen_preset != "— Choose a question —":
+        active_query = chosen_preset
+
+    results = match_questions(active_query, selected_category, selected_fiber)
+
+    if active_query:
+        st.markdown(f"**Showing results for:** `{active_query}`")
+
+    if not results:
+        st.warning(
+            "No exact match found for your filter/query combination. "
+            "Try clearing the filter in the sidebar or searching keywords like "
+            "`cotton`, `wool`, `silk`, `polyester`, `nylon`, `acrylic`, or `moisture regain`."
+        )
+        return
+
+    # Display primary result prominently, followed by related matches
+    render_structured_answer(results[0])
+
+    if len(results) > 1:
+        st.divider()
+        st.subheader("Related Q&A Topics")
+        for related in results[1:]:
+            with st.expander(f"{related['fiber']} — {related['question']}"):
+                render_structured_answer(related)
+
+
+if __name__ == "__main__":
+    main()
